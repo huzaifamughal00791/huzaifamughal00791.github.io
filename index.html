@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ur-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gubbara Phoro</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--sky:#bfe7ff;--ink:#14324a}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font-family:system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;user-select:none}
+header{display:flex;justify-content:space-between;padding:8px 18px;font-size:1.3rem;font-weight:800}
+#area{position:relative;flex:1;overflow:hidden;touch-action:none}
+.b{position:absolute;width:70px;height:86px;border:0;border-radius:50%;font-size:2rem}
+#menu{position:absolute;inset:0;margin:auto;width:min(300px,88%);height:max-content;background:#fff;border-radius:28px;padding:22px;text-align:center;z-index:2}
+#start{font-size:1.3rem;font-weight:800;background:#ff5a5f;color:#fff;border:0;border-radius:99px;padding:12px 34px}
+</style>
+</head>
+<body>
+<header><span id="score"></span><span id="lives"></span></header>
+<main id="area">
+<div id="menu">
+<h1 id="title">Gubbara Phoro</h1>
+<p id="msg">Gubbaray tap kr ke phorein. Bomb 💣 ko mat chhuein, aur gubbaray urne na dein.</p>
+<button id="start">Khelein</button>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),area=$('area');
+let score=0,lives=3,items=[],on=false,last=0,wait=0,best=0;
+try{best=+localStorage.getItem('best')||0}catch(e){}
+function hud(){$('score').textContent='Score: '+score;$('lives').textContent='❤️'.repeat(lives)||'💔'}
+function spawn(){
+const el=document.createElement('button'),bomb=Math.random()<.18;
+const it={el,bomb,y:area.clientHeight,speed:90+Math.random()*60+score*3};
+el.className='b';
+el.style.background=bomb?'#222':['#ff5a5f','#ffb400','#2ec4a0','#8b6cf6','#ff7ac8'][Math.random()*5|0];
+el.textContent=bomb?'💣':'';
+el.style.left=Math.random()*Math.max(0,area.clientWidth-70)+'px';
+el.style.top=it.y+'px';
+el.onpointerdown=()=>{
+if(!on||!items.includes(it))return;
+remove(it);
+if(bomb)lose();else score++;
+hud();
+};
+area.appendChild(el);items.push(it);
+}
+function remove(it){it.el.remove();items=items.filter(i=>i!==it)}
+function lose(){
+if(!on)return;
+lives--;hud();
+if(lives>0)return;
+on=false;items.forEach(i=>i.el.remove());items=[];
+best=Math.max(best,score);
+try{localStorage.setItem('best',best)}catch(e){}
+$('title').textContent='Game over';
+$('msg').textContent='Aap ka score: '+score+'. Sab se behtareen: '+best+'.';
+$('start').textContent='Dobara khelein';
+$('menu').hidden=false;
+}
+function loop(t){
+if(!on)return;
+const dt=Math.min((t-last)/1000,.05);last=t;wait-=dt;
+if(wait<=0){spawn();wait=Math.max(.35,.9-score*.012)}
+for(const it of [...items]){
+if(!on)return;
+it.y-=it.speed*dt;it.el.style.top=it.y+'px';
+if(it.y<-90){remove(it);if(!it.bomb)lose()}
+}
+requestAnimationFrame(loop);
+}
+$('start').onclick=()=>{score=0;lives=3;wait=0;on=true;$('menu').hidden=true;hud();last=performance.now();requestAnimationFrame(loop)};
+hud();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+</script>
+</body>
+</html>
