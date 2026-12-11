@@ -1,0 +1,29 @@
+name: icons
+on:
+  push:
+    paths: ['.github/workflows/icons.yml']
+permissions:
+  contents: write
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install pillow
+      - run: |
+          python - <<'EOF'
+          from PIL import Image, ImageDraw
+          for s in (192, 512):
+              k = s / 512
+              im = Image.new('RGB', (s, s), '#bfe7ff')
+              d = ImageDraw.Draw(im)
+              d.line([256*k, 360*k, 256*k, 430*k], fill='#14324a', width=max(2, int(8*k)))
+              d.ellipse([136*k, 90*k, 376*k, 370*k], fill='#ff5a5f')
+              im.save(f'icon-{s}.png')
+          EOF
+      - run: |
+          git config user.name github-actions
+          git config user.email github-actions@github.com
+          git add icon-192.png icon-512.png
+          git commit -m "Add icons"
+          git push
